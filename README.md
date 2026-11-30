@@ -202,6 +202,8 @@ When multiple location options are configured:
 
 This allows `nws_zone` to act as a fallback without overriding coordinate-based configuration.
 
+**Card height.** By default the card is as tall as its alerts. In a sections view you can give it a number of rows in the card's **Layout** tab (`grid_options.rows` in YAML); it then fills exactly that height, and alerts that need more room scroll inside the card. A scrolling card can be reached with Tab and scrolled with the arrow keys.
+
 ## Severity Color Coding
 
 Alerts are color-coded by severity on the left border:

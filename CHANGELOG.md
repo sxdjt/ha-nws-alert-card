@@ -4,6 +4,10 @@ All notable changes to the NWS Alert Card will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- With rows set in a sections view's Layout tab (`grid_options.rows`), alerts that needed more room than those rows drew below the card's border and over the card below (at 2 rows, even "No active alerts"). The card now fills its rows and its alerts scroll inside it. While it scrolls, the card is a keyboard stop (a region named after the card's title), so the alert text can be scrolled without a mouse; a card that fits adds no stop. Without set rows the card is as tall as its alerts and never scrolls, as before.
+
 ## [2026.11.28] - 2026-11-28
 
 Stable release of the 2026.11.26-beta.1 and 2026.11.26-beta.2 pre-releases (details in their entries below). The README option tables now list required options first, then the rest A-Z.

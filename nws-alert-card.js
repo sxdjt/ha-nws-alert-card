@@ -239,6 +239,18 @@ function createStyleElement() {
       padding: 16px;
       display: block;
       height: 100%;
+      /* Rows set in a sections view's Layout tab fix the slot height, and the card fills
+         it. Alerts that need more room scroll inside the card rather than drawing over the
+         card below (guide D7 rows sweep, 2026-11-30); clipping would hide warning text.
+         Without set rows the card is as tall as its alerts and never scrolls */
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    /* While it scrolls the card is a keyboard stop (_updateScrollRegion); the ring sits
+       inside, since a scrolling card would cut off one drawn outside it */
+    ha-card:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
     }
     .alert-item {
       margin-bottom: 12px;
@@ -1666,6 +1678,15 @@ class NWSAlertCard extends HTMLElement {
   }
 
   async connectedCallback() {
+    // A resized slot (rows or width changed, text rewrapped) can start or stop the scroll.
+    // Guarded: the test environment has no ResizeObserver. Replaces any earlier one, so a
+    // reconnect cannot leave two
+    if (typeof ResizeObserver !== 'undefined') {
+      this._resizeObserver?.disconnect();
+      this._resizeObserver = new ResizeObserver(() => this._updateScrollRegion());
+      this._resizeObserver.observe(this);
+    }
+
     // Force initial render
     this._renderContent(`<h2 class="card-title">${escapeHtml(this._config.title || 'NWS Weather Alert')}</h2><div class="no-alerts">Loading...</div>`);
 
@@ -1687,6 +1708,9 @@ class NWSAlertCard extends HTMLElement {
   disconnectedCallback() {
     if (this._interval) clearInterval(this._interval);
     this._interval = null;
+
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = null;
 
     if (this._retryTimeout) clearTimeout(this._retryTimeout);
     this._retryTimeout = null;
@@ -1981,6 +2005,26 @@ class NWSAlertCard extends HTMLElement {
       [...this._content.querySelectorAll('[data-focus-key]')]
         .find((el) => el.dataset.focusKey === focusKey)?.focus();
     }
+    this._updateScrollRegion();
+  }
+
+  // A card whose alerts do not fit its slot (rows set in the Layout tab) scrolls. Its text
+  // must then be reachable by keyboard: not every browser lets a keyboard into a scroll
+  // area with nothing focusable in it, and an alert without a Show more toggle has nothing.
+  // So while it scrolls the card is a labelled region in the Tab order; when it fits it
+  // is neither, and adds no Tab stop (WCAG 2.1.1)
+  _updateScrollRegion() {
+    const card = this._content;
+    const scrolls = card.scrollHeight > card.clientHeight + 1;
+    if (scrolls) {
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('role', 'region');
+      card.setAttribute('aria-label', this._config?.title || 'NWS Weather Alert');
+    } else {
+      card.removeAttribute('tabindex');
+      card.removeAttribute('role');
+      card.removeAttribute('aria-label');
+    }
   }
 
   getCardSize() {
@@ -1991,7 +2035,8 @@ class NWSAlertCard extends HTMLElement {
 
   // Sections view (grid layout) sizing - 12-column grid system. rows: 'auto' makes the card
   // exactly as tall as its alerts; a fixed 3 rows (about 184px) was shorter than one
-  // expanded alert, so the card below drew over it (guide D7)
+  // expanded alert, so the card below drew over it (guide D7). Rows the user sets in the
+  // Layout tab still override 'auto': the card fills them and scrolls (_updateScrollRegion)
   getGridOptions() {
     return {
       rows: 'auto',
